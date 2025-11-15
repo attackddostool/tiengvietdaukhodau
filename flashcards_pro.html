@@ -1,0 +1,106 @@
+
+<!DOCTYPE html>
+<html><head><meta charset='UTF-8'>
+<title>Flashcards Pro</title>
+<style>
+body{font-family:Arial;padding:20px;background:#eef0f5;text-align:center}
+.card{width:300px;height:200px;margin:20px auto;perspective:1000px;cursor:pointer}
+.inner{width:100%;height:100%;position:relative;transition:.6s;transform-style:preserve-3d}
+.flip .inner{transform:rotateY(180deg)}
+.front,.back{
+ position:absolute;width:100%;height:100%;backface-visibility:hidden;
+ display:flex;justify-content:center;align-items:center;border-radius:12px;
+ font-size:32px;padding:10px;background:white;box-shadow:0 6px 18px rgba(0,0,0,.15)
+}
+.back{transform:rotateY(180deg);font-size:20px;flex-direction:column}
+button{padding:10px 20px;margin:5px;font-size:16px}
+</style>
+</head>
+<body>
+
+<h1>Flashcards Full + Shuffle + Lọc + Quiz</h1>
+
+<select id="groupSelect">
+<option value="all">Tất cả</option>
+<option value="progress">Chưa nhớ</option>
+</select>
+
+<br>
+
+<button onclick="shuffle()">🔀 Shuffle</button>
+<button onclick="startQuiz()">🧪 Quiz</button>
+
+<div class="card" id="card"><div class="inner">
+ <div class="front" id="front"></div>
+ <div class="back" id="back"></div>
+</div></div>
+
+<nav>
+<button onclick="prev()">◀ Trước</button>
+<button onclick="next()">Tiếp ▶</button>
+<button onclick="markKnown()">✔ Nhớ rồi</button>
+</nav>
+
+<script>
+let cards = [["你", "nǐ", "bạn"], ["好", "hǎo", "tốt"], ["老师", "lǎoshī", "giáo viên"], ["您", "nín", "ngài"], ["们", "men", "hậu tố số nhiều"], ["他", "tā", "anh ấy"], ["她", "tā", "cô ấy"], ["我们", "wǒmen", "chúng tôi"], ["你们", "nǐmen", "các bạn"], ["他们", "tāmen", "họ"], ["学生", "xuéshēng", "học sinh"], ["是", "shì", "là"], ["不是", "bú shì", "không phải"], ["叫", "jiào", "tên là"], ["什么", "shénme", "gì"], ["名字", "míngzi", "tên"], ["我", "wǒ", "tôi"], ["呢", "ne", "...thì sao"], ["哪", "nǎ", "nào"], ["国", "guó", "nước"], ["人", "rén", "người"], ["吃", "chī", "ăn"], ["说", "shuō", "nói"], ["越南", "Yuènán", "Việt Nam"], ["中国", "Zhōngguó", "Trung Quốc"], ["南非", "Nánfēi", "Nam Phi"], ["美国", "Měiguó", "Mỹ"], ["卡马拉", "Kǎmǎlā", "Kamala"], ["高小明", "Gāo Xiǎomíng", "Cao Tiểu Minh"], ["欧文", "Ōuwén", "Owen"], ["的", "de", "trợ từ"], ["请问", "qǐngwèn", "xin hỏi"], ["问", "wèn", "hỏi"], ["请", "qǐng", "mời"], ["贵姓", "guìxìng", "quý tính"], ["贵", "guì", "đắt"], ["这", "zhè", "này"], ["这是", "zhè shì", "đây là"], ["这个", "zhè ge", "cái này"], ["这不是", "zhè bú shì", "đây không phải"], ["个", "gè", "lượng từ"], ["那", "nà", "kia"], ["那个", "nà ge", "cái kia"], ["那是", "nà shì", "kia là"], ["那不是", "nà bú shì", "kia không phải"], ["名片", "míngpiàn", "danh thiếp"], ["对不起", "duìbuqǐ", "xin lỗi"], ["有", "yǒu", "có"], ["没有", "méiyǒu", "không có"], ["没关系", "méi guānxi", "không sao"], ["关系", "guānxi", "quan hệ"], ["很", "hěn", "rất"], ["高兴", "gāoxìng", "vui"], ["也", "yě", "cũng"], ["不", "bù", "không"], ["认识", "rènshi", "quen"], ["先生", "xiānsheng", "ông"], ["马", "mǎ", "ngựa"], ["王先生", "Wáng xiānsheng", "ông Vương"], ["知道", "zhīdao", "biết"], ["了", "le", "rồi"], ["远", "yuǎn", "xa"], ["近", "jìn", "gần"], ["会", "huì", "sẽ"], ["了吗", "le ma", "...rồi chưa"], ["女士", "nǚshì", "quý bà"], ["哪里人", "nǎlǐ rén", "người ở đâu"], ["离", "lí", "cách"], ["到", "dào", "đến"], ["多少", "duōshao", "bao nhiêu"], ["钱", "qián", "tiền"], ["太…了", "tài...le", "...quá rồi"], ["上海", "Shànghǎi", "Thượng Hải"], ["块", "kuài", "đồng"], ["苹果", "píngguǒ", "táo"], ["谢谢", "xièxie", "cảm ơn"], ["多谢", "duōxiè", "đa tạ"], ["不客气", "bú kèqi", "không có gì"], ["客气", "kèqi", "lịch sự"], ["再见", "zàijiàn", "tạm biệt"], ["再", "zài", "lại"], ["见", "jiàn", "gặp"], ["谁", "shéi", "ai"], ["朋友", "péngyou", "bạn"], ["学习", "xuéxí", "học"], ["学校", "xuéxiào", "trường"], ["同学", "tóngxué", "bạn học"], ["对不对", "duì bú duì", "đúng không"], ["是不是", "shì bú shì", "phải không"], ["有没有", "yǒu méiyǒu", "có không"], ["不要", "bú yào", "đừng"], ["一点", "yīdiǎn", "một chút"], ["牛肉", "niúròu", "thịt bò"], ["青菜", "qīngcài", "rau"], ["米饭", "mǐfàn", "cơm"], ["饭", "fàn", "bữa ăn"], ["碗", "wǎn", "bát"], ["还", "hái", "còn"], ["还是", "háishi", "hay là"], ["还有", "hái yǒu", "còn có"], ["饿", "è", "đói"], ["慢", "màn", "chậm"], ["快", "kuài", "nhanh"], ["牛奶", "niúnǎi", "sữa"], ["点菜", "diǎn cài", "gọi món"], ["菜单", "càidān", "thực đơn"], ["喝", "hē", "uống"], ["水", "shuǐ", "nước"], ["可乐", "kělè", "coca"], ["奶茶", "nǎichá", "trà sữa"], ["杯", "bēi", "cốc"], ["杯子", "bēizi", "cái cốc"], ["茶", "chá", "trà"], ["红茶", "hóngchá", "hồng trà"], ["好喝", "hǎohē", "ngon"], ["好吃", "hǎochī", "ngon"], ["大", "dà", "to"], ["小", "xiǎo", "nhỏ"], ["咖啡", "kāfēi", "cà phê"], ["一共", "yígòng", "tổng cộng"], ["中杯", "zhōngbēi", "cốc vừa"], ["手机", "shǒujī", "điện thoại"], ["漂亮", "piàoliang", "đẹp"], ["新", "xīn", "mới"], ["女孩", "nǚhái", "cô gái"], ["做", "zuò", "làm"]];
+let order = [...cards.keys()];
+let known = new Set();
+let i = 0;
+
+function applyFilter(){
+ const mode = document.getElementById("groupSelect").value;
+ if(mode === "progress"){
+   order = cards.map((_,idx)=>idx).filter(x=>!known.has(x));
+ } else {
+   order = cards.map((_,idx)=>idx);
+ }
+ if(order.length===0){ alert("Đã thuộc hết!"); return; }
+ i = 0;
+ render();
+}
+
+document.getElementById("groupSelect").onchange = applyFilter;
+
+function shuffle(){
+ order.sort(()=>Math.random()-0.5);
+ i=0; render();
+}
+
+function render(){
+ const idx = order[i];
+ const c = cards[idx];
+ document.getElementById("front").textContent = c[0];
+ document.getElementById("back").innerHTML = "<b>"+c[0]+"</b><br>"+c[1]+"<br>"+c[2];
+ document.getElementById("card").classList.remove("flip");
+}
+
+function next(){ i=(i+1)%order.length; render(); }
+function prev(){ i=(i-1+order.length)%order.length; render(); }
+
+document.getElementById("card").onclick = ()=>
+ document.getElementById("card").classList.toggle("flip");
+
+function markKnown(){
+ known.add(order[i]);
+ applyFilter();
+}
+
+function startQuiz(){
+ let idx = order[i];
+ let correct = cards[idx][0];
+ let options = [correct];
+ while(options.length<4){
+   let r = cards[Math.floor(Math.random()*cards.length)][0];
+   if(!options.includes(r)) options.push(r);
+ }
+ options.sort(()=>Math.random()-0.5);
+ let q = "Chọn đúng Hán tự cho: " + cards[idx][1] + " (" + cards[idx][2] + ")";
+ let pick = prompt(q + "\n" + options.map((o,k)=>(k+1)+". "+o).join("\n"));
+ if(options[parseInt(pick)-1]===correct) alert("Đúng!");
+ else alert("Sai! Đáp án: "+correct);
+}
+
+render();
+</script>
+
+</body></html>
